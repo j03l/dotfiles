@@ -231,9 +231,28 @@ scratchpad session.
 | `Enter` | Jump to the highlighted agent |
 | `Ctrl-x` | Kill the highlighted agent |
 
+## Agent status
+
+Claude Code hooks mark sessions in the status bar: red `●` needs you, blue `○`
+working, green `✓` finished and not yet seen. Markers appear on window tabs and
+in the session list on the top row. Clients under 150 columns show only the
+session list on that row.
+
+| Key | Action |
+|---|---|
+| `Alt-n` | Go to the latest session that needs you or finished unseen; repeat to walk back through the others |
+| Click a session in the status bar | Focus the kitty tab showing it, otherwise switch this client to it |
+| Right-click a session in the status bar | Agent menu for that session |
+| `Alt-m` or `prefix A` | Agent menu for the current session |
+
+The agent menu lists each Claude agent with its title, last ping (reason and
+time) and subagents. Pick an agent to jump to it, or a subagent to read its
+transcript in a popup: `q` closes a finished one, `Ctrl-c` then `q` a live one.
+
 ## Session bookmarks
 
-Four slots (H/J/K/L) shown in the status bar; click an indicator to jump.
+Four slots (H/J/K/L), not shown in the status bar. An `HJKL` indicator appears
+while `prefix m` waits for a slot key.
 
 | Key | Action |
 |---|---|

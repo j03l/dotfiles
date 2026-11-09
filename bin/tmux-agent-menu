@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# Menu of the Claude agents in a tmux session: each agent with its latest ping,
+# then its subagents. Agents jump to their pane; subagents open a live transcript.
+#
+# Usage: tmux-agent-menu <client pid> <client name> jump<session number> [column]
+
+export LC_ALL=C.UTF-8
+
+client_pid=$1 client_name=$2 number=${3#jump} column=${4:-C}
+session="\$$number"
+row=S
+[[ $column == C ]] && row=C
+
+read -r width height current < <(
+    tmux list-clients -F '#{client_name} #{client_width} #{client_height} #{pane_id}' |
+        awk -v client="$client_name" '$1 == client { print $2, $3, $4 }'
+)
+[[ -n $current ]] || exit 0
+
+bin=$HOME/.local/bin
+letters=(a b c d e f g h i j k l m o p q r s t u w x y z)
+next_letter=0
+items=()
+
+escape() { printf '%s' "${1//#/##}"; }
+
+# tmux cuts a menu item by its byte length, style tags included, so compact
+# layouts drop the tags to keep room for text.
+plain=0
+((width < 150)) && plain=1
+
+tint() {
+    if ((plain)) || [[ -z $1 ]]; then
+        printf '%s' "$2"
+    else
+        printf '#[fg=%s bold]%s#[default]' "$1" "$2"
+    fi
+}
+
+glyph() {
+    local mark=' ' colour=""
+    case $1 in
+        waiting) mark='●' colour='#f7768e' ;;
+        done) mark='✓' colour='#9ece6a' ;;
+        working) mark='○' colour='#7aa2f7' ;;
+    esac
+    tint "$colour" "$mark"
+}
+
+byte_length() {
+    local LC_ALL=C
+    printf '%s' "${#1}"
+}
+
+# Trims text so that prefix + text fits in the given number of bytes.
+fit() {
+    local room=$(($3 - $(byte_length "$2")))
+    ((room < 0)) && room=0
+    local text=${1:0:room}
+    while (($(byte_length "$text") > room)); do
+        text=${text%?}
+    done
+    # A trailing '#' would swallow the style tag tmux appends to the item.
+    while [[ $text == *'#' ]]; do
+        text=${text%?}
+    done
+    printf '%s' "$text"
+}
+
+ago() {
+    local seconds=$((EPOCHSECONDS - $1))
+    if ((seconds < 60)); then
+        printf 'just now'
+    elif ((seconds < 3600)); then
+        printf '%dm ago' $((seconds / 60))
+    elif ((seconds < 86400)); then
+        printf '%dh ago' $((seconds / 3600))
+    else
+        printf '%dd ago' $((seconds / 86400))
+    fi
+}
+
+# Running first, then newest. Metadata can miss "finished" if the session died,
+# so an unfinished subagent only counts as running while its transcript is fresh.
+subagents() {
+    local file type finished description mtime running
+    compgen -G "$1/*.meta.json" >/dev/null || return
+    jq -r '[input_filename, .agentType // "agent", (.finished // false | tostring), (.description // "" | gsub("[|\n]"; " "))] | join("|")' "$1"/*.meta.json 2>/dev/null |
+        while IFS='|' read -r file type finished description; do
+            file=${file%.meta.json}.jsonl
+            mtime=$(stat -c %Y "$file" 2>/dev/null) || continue
+            running=0
+            [[ $finished != true ]] && ((EPOCHSECONDS - mtime < 300)) && running=1
+            printf '%s %s|%s|%s|%s\n' "$running" "$mtime" "$file" "$type" "$description"
+        done | sort -rn -k1,1 -k2,2
+}
+
+mapfile -t panes < <(
+    tmux list-panes -s -t "$session" -F '#{pane_current_command}|#{window_index}|#{pane_id}|#{@agent_state}|#{@agent_since}|#{@agent_why}|#{@agent_transcript}|#{pane_title}' |
+        grep '^claude|'
+)
+
+agents=${#panes[@]}
+room=$(((height - 6 - 2 * agents) / (agents > 0 ? agents : 1)))
+((room > 5)) && room=5
+((room < 0)) && room=0
+
+index=0
+for entry in "${panes[@]}"; do
+    IFS='|' read -r _ window pane state since why transcript title <<<"$entry"
+    index=$((index + 1))
+    title=${title#[^[:alnum:]]*' '}
+    key=""
+    ((index <= 9)) && key=$index
+    prefix="$(glyph "$state") $window "
+    items+=("$prefix$(escape "$(fit "${title:0:56}" "$prefix" $((width - 8)))")" "$key"
+        "select-window -t $pane ; select-pane -t $pane ; run-shell -b \"$bin/tmux-focus-session $client_pid $client_name jump$number\"")
+
+    lines=()
+    [[ -n $transcript ]] && mapfile -t lines < <(subagents "${transcript%.jsonl}/subagents")
+
+    detail=""
+    if [[ -n $since ]]; then
+        detail="${why:-ping} · $(printf '%(%I:%M %p)T' "$since")"
+        ((plain)) || detail+=" · $(ago "$since")"
+    fi
+    if ((${#lines[@]} > 0)); then
+        detail+="${detail:+ · }${#lines[@]} subagent$( ((${#lines[@]} > 1)) && printf s)"
+    fi
+    prefix='-#[nodim fg=#545c7e]    '
+    ((plain)) && prefix='-#[nodim]    '
+    [[ -n $detail ]] && items+=("$prefix$(escape "$(fit "$detail" "$prefix" $((width - 4)))")" "" "")
+
+    shown=$((${#lines[@]} < room ? ${#lines[@]} : room))
+    for ((i = 0; i < shown; i++)); do
+        IFS='|' read -r head file type description <<<"${lines[i]}"
+        branch='├'
+        ((i == shown - 1)) && branch='└'
+        sub_state=""
+        hint='q closes'
+        if [[ ${head%% *} == 1 ]]; then
+            sub_state=working
+            hint='ctrl-c then q closes'
+        fi
+        safe_type=$(printf '%s' "$type" | tr -cd '[:alnum:]_.:-')
+        key=""
+        if ((next_letter < ${#letters[@]})); then
+            key=${letters[next_letter]}
+            next_letter=$((next_letter + 1))
+        fi
+        prefix="$(tint '#3b4261' "  $branch") $(glyph "$sub_state") $(tint '#7dcfff' "$safe_type") "
+        items+=("$prefix$(escape "$(fit "${description:0:56}" "$prefix" $((width - 8)))")" "$key"
+            "display-popup -E -w 90% -h 85% -T \" $safe_type · $hint \" \"$bin/tmux-agent-peek $file\"")
+    done
+done
+
+((agents > 0)) || items+=("-#[nodim fg=#545c7e]No Claude agents" "" "")
+
+items+=("")
+items+=("Latest ping" n "run-shell -b \"$bin/tmux-agent-latest $client_pid $client_name $current\"")
+items+=("All agents" v "display-popup -E -w 90% -h 85% -T \" all agents \" \"$(command -v claude || printf claude) agents\"")
+
+name=$(tmux display -p -t "$session" '#{s/^eagle-leather-//:session_name}')
+tmux display-menu -O -c "$client_name" -t "$current" -x "$column" -y "$row" \
+    -T "#[align=centre bold fg=#7aa2f7] $(escape "$name") " "${items[@]}"

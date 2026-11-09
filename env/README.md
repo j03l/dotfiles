@@ -37,7 +37,9 @@ Mirrors the target filesystem structure. `deploy` symlinks each item to its corr
 
 ## tmux
 
-- TokyoNight Night status bar
+- TokyoNight Night status bar with a clickable session list and Claude agent markers; clients under 150 columns get a compact layout (`bin/tmux-status-resize`)
+- Themed menus and popups, including a per-session Claude agent menu (right-click a session, or `Alt+m`)
+- Agent markers need hooks in `~/.claude/settings.json` that run `tmux-agent-state`; `deploy` doesn't manage that file, so add them on each machine
 - Vi copy mode — yanks via `clip` (pbcopy on macOS, wl-copy on Wayland)
 - TPM plugins: vim-tmux-navigator, tmux-which-key
 - `prefix + C-f` for sessionizer, `prefix + H` for cheatsheet

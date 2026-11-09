@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Claude Code hook: keeps the session's state in its tmux pane's @agent_state.
+#
+# Usage: tmux-agent-state                   (hook payload on stdin)
+#        tmux-agent-state reconcile <pane>
+
+set_state() {
+    if [[ -n $2 ]]; then
+        tmux set -p -t "$1" @agent_state "$2"
+    else
+        tmux set -p -u -t "$1" @agent_state
+    fi
+}
+
+# A client attached over SSH can stay flagged focused with nobody looking at it.
+is_viewed() {
+    local pane flags pid
+    while read -r pane flags pid; do
+        [[ $pane == "$1" && $flags == *focused* ]] || continue
+        grep -qz '^SSH_CONNECTION=' "/proc/$pid/environ" || return 0
+    done < <(tmux list-clients -F '#{pane_id} #{client_flags} #{client_pid}')
+    return 1
+}
+
+if [[ ${1:-} == reconcile ]]; then
+    footer=$(tmux capture-pane -p -t "$2" | grep -v '^[[:space:]]*$' | tail -n 8)
+    case "${footer,,}" in
+        *"to cancel"*) ;;
+        *"to interrupt"*) set_state "$2" working ;;
+        *) set_state "$2" "" ;;
+    esac
+    exit 0
+fi
+
+[[ -n ${TMUX_PANE:-} ]] || exit 0
+
+IFS=$'\x1f' read -r event detail transcript < <(jq -r '[.hook_event_name, .tool_name // .notification_type // "", .transcript_path // ""] | join("\u001f")' 2>/dev/null)
+
+why=""
+case "$event:$detail" in
+    SessionStart:*)
+        state=""
+        ;;
+    Stop:*)
+        state=done
+        why=finished
+        is_viewed "$TMUX_PANE" && state=""
+        ;;
+    StopFailure:*)
+        state=waiting
+        why="API error"
+        ;;
+    PreToolUse:AskUserQuestion)
+        state=waiting
+        why="has a question"
+        ;;
+    PreToolUse:ExitPlanMode)
+        state=waiting
+        why="plan ready"
+        ;;
+    PermissionRequest:*)
+        state=waiting
+        why="${detail##*__} permission"
+        ;;
+    Notification:permission_prompt | Notification:elicitation_dialog | \
+    Notification:elicitation_url_dialog | Notification:agent_needs_input)
+        state=waiting
+        ;;
+    UserPromptSubmit:* | PreToolUse:* | PostToolUse:* | PostToolUseFailure:*)
+        state=working
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+{
+    set_state "$TMUX_PANE" "$state"
+    [[ -n $transcript ]] && tmux set -p -t "$TMUX_PANE" @agent_transcript "$transcript"
+    if [[ $state == waiting || $state == done ]]; then
+        tmux set -p -t "$TMUX_PANE" @agent_since "$EPOCHSECONDS"
+        [[ -n $why ]] && tmux set -p -t "$TMUX_PANE" @agent_why "$why"
+    elif [[ $event == SessionStart ]]; then
+        tmux set -p -u -t "$TMUX_PANE" @agent_since
+        tmux set -p -u -t "$TMUX_PANE" @agent_why
+    fi
+} 2>/dev/null
+exit 0

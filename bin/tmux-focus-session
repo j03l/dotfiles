@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Status-bar click on a session: focus the kitty window showing it, else switch the clicking client.
+#
+# Usage: tmux-focus-session <client pid> <client name> jump<session number>
+
+env_of() { tr '\0' '\n' 2>/dev/null <"/proc/$1/environ" | sed -n "s/^$2=//p"; }
+
+client_pid=$1 client_name=$2 session="\$${3#jump}"
+
+socket=$(env_of "$client_pid" KITTY_LISTEN_ON)
+if [[ -n $socket ]]; then
+    while read -r pid; do
+        [[ $(env_of "$pid" KITTY_LISTEN_ON) == "$socket" ]] || continue
+        kitten @ --to "$socket" focus-window --match "id:$(env_of "$pid" KITTY_WINDOW_ID)" >/dev/null 2>&1 && exit 0
+    done < <(tmux list-clients -t "$session" -F '#{client_pid}')
+fi
+
+tmux switch-client -c "$client_name" -t "$session" >/dev/null 2>&1
+exit 0

@@ -5,13 +5,18 @@ Deployed to `~/.local/bin/`. Linux-only scripts (listed below) are skipped by `d
 | Script | Description |
 |--------|-------------|
 | `tmux-sessionizer` | Fuzzy project finder + tmux session manager. Reads config from `~/.config/tmux-sessionizer/tmux-sessionizer.conf`. Supports session commands (`-s`), splits (`--vsplit`/`--hsplit`). |
-| `tmux-bookmark` | Session bookmark manager: 4 slots (h/j/k/l) bound at runtime. Subcommands: `set`, `goto`, `status`. |
+| `tmux-bookmark` | Session bookmark manager: 4 slots (h/j/k/l) bound at runtime and reached with `Alt-h/j/k/l`. Subcommands: `set`, `goto`, `reset`, `restore`, `cleanup`. |
 | `tmux-project` | Quick session switcher: `tmux-project <name> [path]` |
 | `tmux-cht` | cht.sh cheat sheet browser via fzf. Uses language/command lists from `~/.config/tmux/`. |
 | `tmux-claude` | Claude Code scratchpad popup helper (bound to `prefix a`). |
 | `tmux-claude-resurrect-save` | tmux-resurrect post-save hook: records which Claude conversation (session UUID) each pane holds. |
 | `tmux-claude-resurrect-restore` | tmux-resurrect post-restore hook: relaunches each pane's own conversation (`claude --resume <uuid>`, else `--continue`). |
-| `tmux-status-resize` | Recomputes tmux status/window formats to fit the client width. |
+| `tmux-status-resize` | Sets the tmux status line formats (tabs, session strip, agent markers), which adapt to each client's width. |
+| `tmux-agent-state` | Claude Code hook that records each session's state on its tmux pane. |
+| `tmux-focus-session` | Session strip click: focuses the kitty window showing that session, else switches the client. |
+| `tmux-agent-latest` | `Alt-n`: jumps to the Claude session that most recently needed you or finished unseen. |
+| `tmux-agent-menu` | Right-click or `Alt-m` menu of a session's Claude agents, their last pings and subagents. |
+| `tmux-agent-peek` | Popup transcript viewer for a Claude subagent; follows it while it runs. |
 | `cheatsheet` | Opens `~/dotfiles/KEYBINDS.md` with glow |
 | `clip` | Cross-platform clipboard copy (pbcopy / wl-copy / xclip); used by tmux copy-mode |
 | `extract` | Extract archives (tar.gz/bz2/xz/zst, zip, 7z, rar, …) / mount disk images (`.dmg` via hdiutil on macOS) |

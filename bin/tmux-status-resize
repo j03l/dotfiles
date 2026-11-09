@@ -1,60 +1,59 @@
 #!/usr/bin/env bash
-# Adapt the tmux status line to the current client width:
-#   * line count   : <60 -> 3 lines, otherwise 2 lines
-#   * window list  : always gets its own full-width row (the tabs line), with
-#                    per-tab names truncated (… ellipsis) so it never scrolls.
+# Builds the two-row tmux status line:
+#   row 0 : session badge, session strip and clock; narrow clients get only
+#           the strip
+#   row 1 : window tabs, truncated (… ellipsis) so they never scroll
 #
-# Runs from the client-resized / window-* / session-window-changed hooks, so it
-# recomputes the per-tab budget whenever the width or window count changes.
-
-width=$(tmux display -p '#{client_width}' 2>/dev/null) || exit 0
-[[ -z "$width" || "$width" == "0" ]] && exit 0
+# These options are global but clients of very different widths attach at once,
+# so anything width-dependent is a format on #{client_width}, not a number
+# computed here.
 
 LEFT='#[align=left range=left #{E:status-left-style}]#[push-default]#{T;=/#{status-left-length}:status-left}#[pop-default]#[norange default]'
 RIGHT='#[align=right range=right #{E:status-right-style}]#[push-default]#{T;=/#{status-right-length}:status-right}#[pop-default]#[norange default]'
 WINDOWS='#[align=#{status-justify} list=on]#{W:#[range=window|#{window_index} #{E:window-status-style}]#[push-default]#{T:window-status-format}#[pop-default]#[norange default]#{?window_end_flag,,#{window-status-separator}},#[range=window|#{window_index} list=focus #{E:window-status-current-style}]#[push-default]#{T:window-status-current-format}#[pop-default]#[norange list=on default]#{?window_end_flag,,#{window-status-separator}}}'
+NARROW='#{e|<:#{client_width},150}'
 
-# --- per-tab name truncation -------------------------------------------------
-nwin=$(tmux display -p '#{session_windows}' 2>/dev/null); nwin=${nwin:-1}
-(( nwin < 1 )) && nwin=1
+# Columns each item may use: width / count - chrome, never below 3.
+share() {
+    local columns="#{e|-:#{e|/:#{client_width},$1},$2}"
+    printf '%s' "#{?#{e|<:$columns,3},3,$columns}"
+}
 
-# The window list always owns its own full-width row (the tabs line), so the
-# whole client width is available for tabs.
-avail=$width
-(( avail < nwin )) && avail=$nwin
-
-# Per-window chrome that is NOT part of the truncated name:
-#   leading space + index (~2) + ':' + trailing space + ellipsis = ~7 cols.
-overhead=7
-budget=$(( avail / nwin - overhead ))
-(( budget < 3 ))  && budget=3     # always show at least a sliver of the name
-(( budget > 64 )) && budget=64    # large budget == effectively no truncation
+# --- window tabs ---------------------------------------------------------------
+# Chrome: leading space + index (~2) + marker + trailing space + ellipsis.
+tmux set -g @tab_budget "$(share '#{session_windows}' 7)"
 
 name='#{?#{==:#{pane_current_command},nvim},#{pane_title},#W}'
 panes='#{?#{>:#{window_panes},1},[#{window_panes}],}'
-tmux set -g window-status-current-format "#[bg=#292e42 fg=#7aa2f7 bold] #I:#{=/$budget/…:$name}$panes "
-tmux set -g window-status-format "#[fg=#545c7e] #I:#{=/$budget/…:$name}$panes "
 
-# --- line count --------------------------------------------------------------
-# Tabs always get their own row: 2 lines normally, 3 when too narrow to share
-# the top row between status-left and status-right.
-if (( width < 60 )); then
-    desired=3
-else
-    desired=2
-fi
+WINDOW_STATES='#{P:#{E:@agent_pane}}'
+SESSION_STATES="#{W:$WINDOW_STATES}"
 
-case "$desired" in
-    2)
-        tmux set -g status 2
-        tmux set -g status-format[0] "${LEFT}${RIGHT}"
-        tmux set -g status-format[1] "$WINDOWS"
-        tmux set -gu status-format[2] 2>/dev/null
-        ;;
-    3)
-        tmux set -g status 3
-        tmux set -g status-format[0] "$LEFT"
-        tmux set -g status-format[1] "$WINDOWS"
-        tmux set -g status-format[2] "$RIGHT"
-        ;;
-esac
+# Replaces the ':' separator, so tabs keep their width as states change.
+marker() {
+    local states=$1 restore=$2
+    printf '%s' "#{?#{m:*waiting*,$states},#[fg=#f7768e bold]●$restore,#{?#{m:*done*,$states},#[fg=#9ece6a bold]✓$restore,#{?#{m:*working*,$states},#[fg=#7aa2f7 bold]○$restore,:}}}"
+}
+
+tmux set -g window-status-current-format "#[bg=#292e42 fg=#7aa2f7 bold] #I$(marker "$WINDOW_STATES" '#[fg=#7aa2f7 bold]')#{=/#{E:@tab_budget}/…:$name}$panes "
+tmux set -g window-status-format "#[fg=#545c7e] #I$(marker "$WINDOW_STATES" '#[fg=#545c7e nobold]')#{=/#{E:@tab_budget}/…:$name}$panes "
+
+# --- session strip -------------------------------------------------------------
+# Chrome on a narrow client: state slot + trailing space + ellipsis.
+tmux set -g @session_budget "$(share '#{server_sessions}' 3)"
+
+pad="#{?$NARROW,, }"
+s=$SESSION_STATES
+style="#{?#{m:*waiting*,$s},#[bg=#f7768e fg=#16161e bold],#{?#{m:*done*,$s},#[fg=#9ece6a bold],#{?#{m:*working*,$s},#[fg=#7aa2f7 bold],}}}"
+glyph="#{?#{m:*waiting*,$s},●,#{?#{m:*done*,$s},✓,#{?#{m:*working*,$s},○, }}}"
+label='#{=/#{E:@session_budget}/…;s/^eagle-leather-//:session_name}'
+entry="$style$pad$glyph$pad$label #[norange default]"
+jump='jump#{s/[$]//:session_id}'
+tmux set -g @session_strip "#{S:#[range=user|$jump fg=#545c7e nobold]$entry,#[range=user|$jump bg=#292e42 fg=#7aa2f7 bold]$entry}"
+
+# --- rows ----------------------------------------------------------------------
+tmux set -g status 2
+tmux set -g status-format[0] "#{?$NARROW,#[align=left]#{E:@status_modes}#{E:@session_strip},$LEFT#{E:@session_strip}$RIGHT}"
+tmux set -g status-format[1] "$WINDOWS"
+tmux set -gu status-format[2] 2>/dev/null
+exit 0

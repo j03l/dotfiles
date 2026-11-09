@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Jumps to the Claude session that most recently needed you or finished unseen.
+# Skips the pane you're on, so repeated presses walk back through the others.
+#
+# Usage: tmux-agent-latest <client pid> <client name> <current pane>
+
+client_pid=$1 client_name=$2 current=$3
+
+read -r pane session < <(
+    tmux list-panes -a -F '#{@agent_since}|#{@agent_state}|#{pane_current_command}|#{pane_id}|#{s/[$]//:session_id}' |
+        awk -F'|' -v current="$current" '$2 ~ /^(waiting|done)$/ && $3 == "claude" && $4 != current { print $1 + 0, $4, $5 }' |
+        sort -n | tail -n 1 | cut -d' ' -f2-
+)
+
+if [[ -z $pane ]]; then
+    tmux display-message -c "$client_name" 'No Claude notifications'
+    exit 0
+fi
+
+tmux select-window -t "$pane"
+tmux select-pane -t "$pane"
+exec ~/.local/bin/tmux-focus-session "$client_pid" "$client_name" "jump$session"

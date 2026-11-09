@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Shows a Claude subagent's transcript, following it while the subagent runs.
+#
+# Usage: tmux-agent-peek <agent-*.jsonl>
+
+transcript=$1
+meta=${transcript%.jsonl}.meta.json
+
+read -r -d '' render <<'JQ'
+select(.type == "user" or .type == "assistant")
+| .type as $who
+| (.message.content | if type == "string" then [{type: "text", text: .}] else . end)[]
+| if .type == "text" then
+    (if $who == "user" then "\n\u001b[1;38;2;122;162;247m❯\u001b[0m " else "\n" end) + .text
+  elif .type == "tool_use" then
+    "\u001b[38;2;224;175;104m● " + .name + "\u001b[0m "
+      + (.input | (.command // .file_path // .pattern // .url // .prompt // .description // tostring) | tostring | gsub("\n"; " ") | .[0:200])
+  elif .type == "tool_result" then
+    "\u001b[38;2;84;92;126m  ⎿ "
+      + (.content | (if type == "array" then (map(.text // "") | join(" ")) elif type == "string" then . else tostring end) | gsub("\n"; " ") | .[0:200])
+      + "\u001b[0m"
+  else empty end
+JQ
+
+header=$(jq -r '"\u001b[1;38;2;125;207;255m\(.agentType // "agent")\u001b[0m  \(.description // "")"' "$meta" 2>/dev/null)
+
+if [[ $(jq -r '.finished // false' "$meta" 2>/dev/null) == true ]]; then
+    { printf '%s\n' "$header"; jq -r "$render" "$transcript" 2>/dev/null; } | less -R -~ +G
+else
+    less -R +F < <(
+        printf '%s\n' "$header"
+        tail -n +1 -f --pid=$$ "$transcript" | jq --unbuffered -r "$render" 2>/dev/null
+    )
+fi

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tmux-bookmark - Session bookmark manager for tmux
-# 4 slots (h/j/k/l) bound to sessions at runtime with status bar indicators.
+# 4 slots (h/j/k/l) bound to sessions at runtime.
 #
-# Usage: tmux-bookmark <set|goto|restore> [slot] [session_name]
+# Usage: tmux-bookmark <set|goto|reset|restore|cleanup> [slot] [session_name]
 
 set -euo pipefail
 
