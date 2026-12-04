@@ -238,6 +238,10 @@ working, green `✓` finished and not yet seen. Markers appear on window tabs an
 in the session list on the top row. Clients under 150 columns show only the
 session list on that row.
 
+A session's background in that list shows how recently any of its windows had
+output: bright blue under 5 minutes, muted blue under 30 minutes, faint under
+2 hours, none after that. The solid green pill is the session you're in.
+
 | Key | Action |
 |---|---|
 | `Alt-n` | Go to the latest session that needs you or finished unseen; repeat to walk back through the others |

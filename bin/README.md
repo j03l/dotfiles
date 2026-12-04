@@ -11,7 +11,7 @@ Deployed to `~/.local/bin/`. Linux-only scripts (listed below) are skipped by `d
 | `tmux-claude` | Claude Code scratchpad popup helper (bound to `prefix a`). |
 | `tmux-claude-resurrect-save` | tmux-resurrect post-save hook: records which Claude conversation (session UUID) each pane holds. |
 | `tmux-claude-resurrect-restore` | tmux-resurrect post-restore hook: relaunches each pane's own conversation (`claude --resume <uuid>`, else `--continue`). |
-| `tmux-status-resize` | Sets the tmux status line formats (tabs, session strip, agent markers), which adapt to each client's width. |
+| `tmux-status-resize` | Sets the tmux status line formats (tabs, session strip with recency colours, agent markers), which adapt to each client's width. |
 | `tmux-agent-state` | Claude Code hook that records each session's state on its tmux pane. |
 | `tmux-focus-session` | Session strip click: focuses the kitty window showing that session, else switches the client. |
 | `tmux-agent-latest` | `Alt-n`: jumps to the Claude session that most recently needed you or finished unseen. |

@@ -42,14 +42,23 @@ tmux set -g window-status-format "#[fg=#545c7e] #I$(marker "$WINDOW_STATES" '#[f
 # Chrome on a narrow client: state slot + trailing space + ellipsis.
 tmux set -g @session_budget "$(share '#{server_sessions}' 3)"
 
+# Output in any window, not key presses, so an unattended agent counts as recent.
+# #{T:} only time-expands an option's value, hence @now holding %s.
+tmux set -g @now '%s'
+age='#{e|-:#{T:@now},#{window_activity}}'
+tmux set -g @session_tiers "#{W:#{?#{e|<:$age,300},1,#{?#{e|<:$age,1800},2,#{?#{e|<:$age,7200},3,}}}}"
+t='#{E:@session_tiers}'
+recency="#{?#{m:*1*,$t},#[bg=#3d59a1 fg=#c0caf5],#{?#{m:*2*,$t},#[bg=#3b4261 fg=#a9b1d6],#{?#{m:*3*,$t},#[bg=#24283b fg=#737aa2],#[fg=#545c7e]}}}"
+
 pad="#{?$NARROW,, }"
 s=$SESSION_STATES
-style="#{?#{m:*waiting*,$s},#[bg=#f7768e fg=#16161e bold],#{?#{m:*done*,$s},#[fg=#9ece6a bold],#{?#{m:*working*,$s},#[fg=#7aa2f7 bold],}}}"
+alert='#[bg=#f7768e fg=#16161e bold]'
+style="#{?#{m:*waiting*,$s},$alert,#{?#{m:*done*,$s},#[fg=#9ece6a bold],#{?#{m:*working*,$s},#[fg=#7dcfff bold],}}}"
 glyph="#{?#{m:*waiting*,$s},●,#{?#{m:*done*,$s},✓,#{?#{m:*working*,$s},○, }}}"
 label='#{=/#{E:@session_budget}/…;s/^eagle-leather-//:session_name}'
-entry="$style$pad$glyph$pad$label #[norange default]"
+entry="$pad$glyph$pad$label #[norange default]"
 jump='jump#{s/[$]//:session_id}'
-tmux set -g @session_strip "#{S:#[range=user|$jump fg=#545c7e nobold]$entry,#[range=user|$jump bg=#292e42 fg=#7aa2f7 bold]$entry}"
+tmux set -g @session_strip "#{S:#[range=user|$jump nobold]$recency$style$entry,#[range=user|$jump bg=#9ece6a fg=#16161e bold]#{?#{m:*waiting*,$s},$alert,}$entry}"
 
 # --- rows ----------------------------------------------------------------------
 tmux set -g status 2
