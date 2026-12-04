@@ -38,12 +38,72 @@ enable_user_unit() {
     fi
 }
 
+# Qt key code for a shortcut like "Meta+Shift+1" or "Ctrl+F1" (digits and
+# F-keys only). kglobalaccel's DBus API takes these ints.
+qt_key() {
+    local v=0 part
+    for part in ${1//+/ }; do
+        case "$part" in
+            Meta)  v=$((v | 0x10000000)) ;;
+            Ctrl)  v=$((v | 0x04000000)) ;;
+            Alt)   v=$((v | 0x08000000)) ;;
+            Shift) v=$((v | 0x02000000)) ;;
+            F[1-9]|F1[0-2]) v=$((v | 0x0100002F + ${part#F})) ;;
+            [0-9]) v=$((v | 0x30 + part)) ;;
+            *) echo "qt_key: unsupported key '$part' in '$1'" >&2; return 1 ;;
+        esac
+    done
+    echo "$v"
+}
+
+# kde_shortcut <component> <action> <friendly component> <friendly action> [keys...]
+# Sets a global shortcut live through kglobalaccel (which lives inside KWin on
+# Wayland); it persists to kglobalshortcutsrc itself. No keys clears it.
+kde_shortcut() {
+    local component=$1 action=$2 fcomponent=$3 faction=$4 k n=0 ints=""
+    shift 4
+    for k in "$@"; do
+        ints="$ints $(qt_key "$k")"
+        n=$((n + 1))
+    done
+    # shellcheck disable=SC2086  # ints is a list of integers
+    busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
+        setForeignShortcut asai 4 "$component" "$action" "$fcomponent" "$faction" "$n" $ints
+}
+
+# Four virtual desktops in a row. Meta+N switches, Meta+Shift+N moves the
+# window; Meta+N is taken back from Plasma's task manager. KWin's default
+# Ctrl+FN / Meta+FN bindings are kept as alternates. Needs a running KWin,
+# so like the GNOME gsettings this only applies from inside a KDE login.
+kde_virtual_desktops() {
+    local want=4 vdm="org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager"
+    local count n
+    if ! busctl --user status org.kde.KWin &>/dev/null; then
+        echo "  skip kde desktops/shortcuts: no KWin on the session bus — re-run './run desktop' from a KDE login"
+        return 0
+    fi
+    # shellcheck disable=SC2086  # vdm expands to service, path, interface
+    count=$(busctl --user get-property $vdm count | awk '{print $2}')
+    while [ "$count" -lt "$want" ]; do
+        busctl --user call $vdm createDesktop us "$count" "Desktop $((count + 1))"
+        count=$((count + 1))
+    done
+    busctl --user set-property $vdm rows u 1
+    for n in 1 2 3 4; do
+        kde_shortcut plasmashell "activate task manager entry $n" plasmashell "Activate Task Manager Entry $n"
+        kde_shortcut kwin "Switch to Desktop $n" KWin "Switch to Desktop $n" "Meta+$n" "Ctrl+F$n" "Meta+F$n"
+        kde_shortcut kwin "Window to Desktop $n" KWin "Window to Desktop $n" "Meta+Shift+$n"
+    done
+    echo "  kde: $want virtual desktops; Meta+N switches, Meta+Shift+N moves the window"
+}
+
 case "$desktop" in
     kde)
         # ksshaskpass: SUDO_ASKPASS for bin/sudo; kdialog: iCloud 2FA prompt
         paru -S --needed --noconfirm ksshaskpass kdialog
         # env/zsh/desktop/kde.zsh points SSH_AUTH_SOCK here
         enable_user_unit ssh-agent.socket
+        kde_virtual_desktops
         ;;
     gnome)
         # zenity: bin/zenity-askpass + iCloud 2FA prompt
