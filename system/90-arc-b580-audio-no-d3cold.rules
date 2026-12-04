@@ -1,0 +1,14 @@
+# Intel Arc B580 (Battlemage G21) HDMI/DP audio function [8086:e2f7].
+#
+# The card's internal PCIe switch puts this unused audio function into D3cold
+# whenever the monitor is off. On monitor power-on the kernel resumes it before
+# the link is back up, and the switch port above it (8086:e2f1) logs a burst of
+# PCIe AER errors (Correctable + Uncorrectable Non-Fatal, "UnsupReq"), with a
+# spurious PME on the root port. Plasma rebuilding the desktop at the same
+# moment has glitched or lost the output on that machine. Keeping the function
+# in D3hot (link stays up, config space stays reachable) avoids the race. The
+# GPU itself never runtime-suspends while driving a display, so it is untouched.
+#
+# No-op on machines without the card. Installed by runs/98-arc-b580; see
+# system/README.md.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0xe2f7", ATTR{d3cold_allowed}="0"

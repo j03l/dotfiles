@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES="${DOTFILES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." &>/dev/null && pwd)}"
+source "$DOTFILES/lib/platform.sh"
+# Linux-only: PCI power-management quirk for the Intel Arc B580.
+is_linux || { echo "98-arc-b580: skip (Linux-only)"; exit 0; }
+
+# Keep the B580's HDMI/DP audio function out of D3cold. Rationale is in the
+# rule file and system/README.md; short version: resuming it from D3cold on
+# monitor power-on spams PCIe AER errors and has coincided with Plasma losing
+# its output.
+RULE_SRC="$DOTFILES/system/90-arc-b580-audio-no-d3cold.rules"
+RULE_DEST="/etc/udev/rules.d/90-arc-b580-audio-no-d3cold.rules"
+
+# Root-owned copy, not a symlink: udev reads the rule as root, and a
+# user-writable rules file is a privilege-escalation path.
+if [[ -f "$RULE_DEST" ]] && cmp -s "$RULE_SRC" "$RULE_DEST"; then
+    echo "98-arc-b580: ok (already current) $RULE_DEST"
+else
+    echo "98-arc-b580: installing $RULE_DEST (root-owned, 644)"
+    sudo install -Dm644 -o root -g root "$RULE_SRC" "$RULE_DEST"
+    sudo udevadm control --reload-rules
+fi
+
+# The rule only fires on device add (boot / hotplug). Apply it to any matching
+# device that is already present so the fix takes effect without a reboot.
+found=0
+for dev in /sys/bus/pci/devices/*; do
+    [[ "$(cat "$dev/vendor" 2>/dev/null)" == "0x8086" ]] || continue
+    [[ "$(cat "$dev/device" 2>/dev/null)" == "0xe2f7" ]] || continue
+    found=1
+    if [[ "$(cat "$dev/d3cold_allowed")" == "0" ]]; then
+        echo "98-arc-b580: ok $(basename "$dev") d3cold already disabled"
+    else
+        echo "98-arc-b580: disabling D3cold on $(basename "$dev") now"
+        echo 0 | sudo tee "$dev/d3cold_allowed" >/dev/null
+    fi
+done
+if [[ $found == 0 ]]; then
+    echo "98-arc-b580: no Arc B580 audio function present; rule installed as a no-op."
+fi
+echo "98-arc-b580: done. Check with: journalctl -k | grep 'PCIe Bus Error' after the next monitor power-on."
