@@ -10,6 +10,47 @@
   "ui_font_weight": 350.0,
   "ui_font_family": "Cascadia Code",
   "buffer_font_family": "Cascadia Mono NF",
+  "preferred_line_length": 120,
+  "theme": {
+    "mode": "light",
+    "light": "Rosé Pine"
+  },
+  "agent": {
+    "dock": "right",
+    "flexible": true
+  },
+  "project_panel": {
+    "dock": "left"
+  },
+  "outline_panel": {
+    "dock": "right"
+  },
+  "auto_install_extensions": {
+    "oxc": true,
+    "rose-pine": true,
+    "tsgo": true,
+    "zed-icons-colored-theme": true
+  },
+  "lsp": {
+    "vtsls": {
+      "enable_lsp_tasks": true,
+      "settings": {
+        "javascript": {
+          "updateImportsOnFileMove": {
+            "enabled": "always"
+          }
+        },
+        "typescript": {
+          "updateImportsOnFileMove": {
+            "enabled": "always"
+          }
+        }
+      }
+    }
+  },
+  "language_models": {
+    "anthropic_compatible": {}
+  },
   "ssh_connections": [
     {
       "host": "lunter.king-gecko.ts.net",
