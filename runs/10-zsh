@@ -53,3 +53,8 @@ else
         echo "zsh is already default shell"
     fi
 fi
+
+# zsh-autoenv has no package on either platform
+if [[ ! -d "$HOME/.local/share/zsh-autoenv" ]]; then
+    git clone --depth 1 https://github.com/Tarrasch/zsh-autoenv "$HOME/.local/share/zsh-autoenv"
+fi

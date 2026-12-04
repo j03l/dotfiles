@@ -139,6 +139,11 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 # "command not found" on every prompt. runs/10-zsh installs it.
 command -v direnv >/dev/null && eval "$(direnv hook zsh)"
 
+# zsh-autoenv — sources a project's .autoenv.zsh on cd and .autoenv_leave.zsh
+# on the way out, for the aliases and functions direnv can't carry. Each file
+# must be approved once before it runs. runs/10-zsh clones it.
+[[ -r ~/.local/share/zsh-autoenv/autoenv.zsh ]] && source ~/.local/share/zsh-autoenv/autoenv.zsh
+
 # mise — per-directory runtime versions (e.g. Node from a project's mise.toml).
 # Kept last so its shims win over system tools and the PATH edits above.
 command -v mise >/dev/null && eval "$(mise activate zsh)"
