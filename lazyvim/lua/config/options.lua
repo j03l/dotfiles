@@ -27,3 +27,5 @@ vim.opt.titlestring = "lazyvim:%t"
 -- (The previous config left both false, so :vsplit opened to the LEFT.)
 vim.opt.splitright = true
 vim.opt.splitbelow = true
+
+vim.opt.textwidth = 80
