@@ -71,6 +71,7 @@ On Linux, `./install` and `./deploy` ask for a desktop pathway — `kde` or `gno
 | Concern | KDE | GNOME |
 |---------|-----|-------|
 | zsh fragment (`~/.config/zsh/desktop.zsh`) | `env/zsh/desktop/kde.zsh` | `env/zsh/desktop/gnome.zsh` |
+| Portal notifications (`~/.config/xdg-desktop-portal-kde.notifyrc`) | `env/.config/xdg-desktop-portal-kde.notifyrc` (mutes the Synergy input-capture popup) | — |
 | SSH agent | `ssh-agent.socket` (`$XDG_RUNTIME_DIR/ssh-agent.socket`) | `gcr-ssh-agent` (`$XDG_RUNTIME_DIR/gcr/ssh`) |
 | Secret Service (`secret-tool`) | ksecretd | gnome-keyring |
 | `sudo` askpass (`bin/sudo`) | ksshaskpass | `bin/zenity-askpass` |

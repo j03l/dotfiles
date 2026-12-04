@@ -1,0 +1,9 @@
+# Per-event overrides for KDE's portal notifications (xdg-desktop-portal-kde).
+# Same file System Settings > Notifications > KDE Portal Integration writes.
+# An empty Action= disables the event; the shipped defaults live in
+# /usr/share/knotifications6/xdg-desktop-portal-kde.notifyrc.
+
+# "An unidentifiable application has taken over the pointer and keyboard."
+# Fires every time Synergy moves the pointer to another machine, so mute it.
+[Event/inputcapturestarted]
+Action=

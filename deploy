@@ -127,6 +127,14 @@ for dir in "$DOTFILES"/env/.config/*/; do
     link_dir "${dir%/}" "$XDG_CONFIG_HOME/$name"
 done
 
+if is_linux && [[ "$(desktop_id)" == "kde" ]]; then
+    # Single files directly under ~/.config are not covered by the loop above.
+    # Per-event overrides for KDE's portal notifications: mutes "Input Capture
+    # Started", which pops up every time Synergy moves the pointer to another machine.
+    echo "=== deploy: KDE portal notifications ==="
+    link_file "$DOTFILES/env/.config/xdg-desktop-portal-kde.notifyrc" "$XDG_CONFIG_HOME/xdg-desktop-portal-kde.notifyrc"
+fi
+
 echo "=== deploy: kitty per-machine config ==="
 kitty_choice="kitty.$(machine_id).conf"
 if [[ -f "$DOTFILES/env/.config/kitty/$kitty_choice" ]]; then
