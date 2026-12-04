@@ -17,6 +17,7 @@ Deployed to `~/.local/bin/`. Linux-only scripts (listed below) are skipped by `d
 | `tmux-agent-latest` | `Alt-n`: jumps to the Claude session that most recently needed you or finished unseen. |
 | `tmux-agent-menu` | Right-click or `Alt-m` menu of a session's Claude agents, their last pings and subagents. |
 | `tmux-agent-peek` | Popup transcript viewer for a Claude subagent; follows it while it runs. |
+| `claude-session-namer` | Claude Code hook that renames an unnamed session to `<project>-<role>` from its generated title, so `/peers` can tell same-project sessions apart. |
 | `cheatsheet` | Opens `~/dotfiles/KEYBINDS.md` with glow |
 | `clip` | Cross-platform clipboard copy (pbcopy / wl-copy / xclip); used by tmux copy-mode |
 | `extract` | Extract archives (tar.gz/bz2/xz/zst, zip, 7z, rar, …) / mount disk images (`.dmg` via hdiutil on macOS) |

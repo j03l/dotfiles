@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Claude Code UserPromptSubmit hook: renames a session nobody has named to
+# "<project>-<role>", taking the role from Claude Code's own generated title.
+#
+# deploy only links this script. Register it by hand in ~/.claude/settings.json
+# under hooks.UserPromptSubmit, next to tmux-agent-state.
+
+input=$(cat)
+
+# Set only once the session has a name from /rename, -n or this hook.
+[[ -n $(jq -r '.session_title // empty' <<<"$input") ]] && exit 0
+
+transcript=$(jq -r '.transcript_path // empty' <<<"$input")
+[[ -f $transcript ]] || exit 0
+
+# Undocumented transcript entry, written after the first prompt, so the
+# earliest rename is on the second. Anchored because tool output can quote it.
+title=$(LC_ALL=C grep '^{"type":"ai-title"' "$transcript" | tail -n1 | jq -r '.aiTitle // empty')
+[[ -n $title ]] || exit 0
+
+project=""
+[[ -n $TMUX_PANE ]] && project=$(tmux display-message -p -t "$TMUX_PANE" '#S' 2>/dev/null)
+[[ -n $project ]] || project=$(basename "$(jq -r '.cwd // empty' <<<"$input")")
+
+role=$(tr '[:upper:]' '[:lower:]' <<<"$title" | tr -cs 'a-z0-9' ' ' |
+    awk -v drop="${project//-/ } a an and for in of on the to via with" '
+        BEGIN { n = split(drop, d, " "); for (i = 1; i <= n; i++) skip[d[i]] = 1 }
+        { for (i = 1; i <= NF && k < 3; i++) if (!($i in skip)) w[++k] = $i }
+        END { for (i = 1; i <= k; i++) printf "%s%s", (i > 1 ? "-" : ""), w[i] }')
+[[ -n $role ]] || exit 0
+
+jq -cn --arg t "$project-$role" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", sessionTitle: $t}}'
