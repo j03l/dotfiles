@@ -9,5 +9,22 @@
   "agent_buffer_font_size": 14.0,
   "ui_font_weight": 350.0,
   "ui_font_family": "Cascadia Code",
-  "buffer_font_family": "Cascadia Mono NF"
+  "buffer_font_family": "Cascadia Mono NF",
+  "ssh_connections": [
+    {
+      "host": "hunter-work.dove-toad.ts.net",
+      "username": "hunter",
+      "nickname": "hunter-work",
+      "args": [],
+      "projects": [
+        { "paths": ["/home/hunter/dev/datadog"] },
+        { "paths": ["/home/hunter/dev/eagle-leather-lakehouse"] },
+        { "paths": ["/home/hunter/dev/eagle-leather-shopify"] },
+        { "paths": ["/home/hunter/dev/eagle-ops"] },
+        { "paths": ["/home/hunter/dev/integration-attemps"] },
+        { "paths": ["/home/hunter/dev/jira-work"] },
+        { "paths": ["/home/hunter/dev/stock-movement-project"] }
+      ]
+    }
+  ]
 }

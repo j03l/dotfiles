@@ -1,4 +1,32 @@
 {
   "ui_font_size": 16.0,
-  "buffer_font_size": 14.0
+  "buffer_font_size": 14.0,
+  "ssh_connections": [
+    {
+      "host": "lunter.king-gecko.ts.net",
+      "username": "hunter",
+      "nickname": "lunter",
+      "args": [],
+      "projects": [
+        { "paths": ["/home/hunter/dev/datadog"] },
+        { "paths": ["/home/hunter/dev/hellogo"] },
+        { "paths": ["/home/hunter/dev/pokemon"] }
+      ]
+    },
+    {
+      "host": "hunter-work.dove-toad.ts.net",
+      "username": "hunter",
+      "nickname": "hunter-work",
+      "args": [],
+      "projects": [
+        { "paths": ["/home/hunter/dev/datadog"] },
+        { "paths": ["/home/hunter/dev/eagle-leather-lakehouse"] },
+        { "paths": ["/home/hunter/dev/eagle-leather-shopify"] },
+        { "paths": ["/home/hunter/dev/eagle-ops"] },
+        { "paths": ["/home/hunter/dev/integration-attemps"] },
+        { "paths": ["/home/hunter/dev/jira-work"] },
+        { "paths": ["/home/hunter/dev/stock-movement-project"] }
+      ]
+    }
+  ]
 }
