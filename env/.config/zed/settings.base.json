@@ -99,7 +99,9 @@
     "ty": true,
     "tokyo-night": true,
     "rose-pine-theme": true,
-    "colored-zed-icons-theme": true
+    "colored-zed-icons-theme": true,
+    "tsgo": true,
+    "oxc": true
   },
   "vim": {
     "toggle_relative_line_numbers": true
@@ -159,6 +161,21 @@
       "initialization_options": {
         "settings": {
           "lineLength": 120
+        }
+      }
+    },
+    "vtsls": {
+      "enable_lsp_tasks": true,
+      "settings": {
+        "javascript": {
+          "updateImportsOnFileMove": {
+            "enabled": "always"
+          }
+        },
+        "typescript": {
+          "updateImportsOnFileMove": {
+            "enabled": "always"
+          }
         }
       }
     }

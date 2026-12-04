@@ -26,27 +26,8 @@
     "dock": "right"
   },
   "auto_install_extensions": {
-    "oxc": true,
     "rose-pine": true,
-    "tsgo": true,
     "zed-icons-colored-theme": true
-  },
-  "lsp": {
-    "vtsls": {
-      "enable_lsp_tasks": true,
-      "settings": {
-        "javascript": {
-          "updateImportsOnFileMove": {
-            "enabled": "always"
-          }
-        },
-        "typescript": {
-          "updateImportsOnFileMove": {
-            "enabled": "always"
-          }
-        }
-      }
-    }
   },
   "language_models": {
     "anthropic_compatible": {}
