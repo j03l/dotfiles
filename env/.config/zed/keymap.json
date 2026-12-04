@@ -1,21 +1,24 @@
 [
-  {
-    "context": "Terminal",
-    "bindings": {
-      "shift-enter": [
-        "terminal::SendText",
-        "\u001b\r"
-      ]
-    }
-  },
-  {
-    "bindings": {
-      "ctrl-shift-d": "project_panel::DownloadFromRemote"
-    }
-  },
-  {
-    "bindings": {
-      "alt-f": "project_panel::FoldDirectory"
-    }
-  }
+	{
+		"context": "Terminal",
+		"bindings": {
+			"shift-enter": ["terminal::SendText", "\u001b\r"],
+		},
+	},
+	{
+		"bindings": {
+			"ctrl-shift-d": "project_panel::DownloadFromRemote",
+		},
+	},
+	{
+		"bindings": {
+			"alt-f": "project_panel::FoldDirectory",
+		},
+	},
+	{
+		"context": "AgentPanel > Terminal",
+		"unbind": {
+			"ctrl-f": "agent::ToggleSearch",
+		},
+	},
 ]
