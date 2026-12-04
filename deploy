@@ -135,6 +135,36 @@ if is_linux && [[ "$(desktop_id)" == "kde" ]]; then
     link_file "$DOTFILES/env/.config/xdg-desktop-portal-kde.notifyrc" "$XDG_CONFIG_HOME/xdg-desktop-portal-kde.notifyrc"
 fi
 
+if is_linux; then
+    # environment.d is read by the systemd user session, so Linux only. Shared *.conf
+    # files sit at the top level of env/.config/environment.d (linked as a directory
+    # above). Machine-specific ones live in a <machine_id>/ subdirectory, which systemd
+    # ignores, and are surfaced as <name>.local.conf symlinks (gitignored), the same
+    # idea as kitty's local.conf. Links left over from another machine_id go first.
+    echo "=== deploy: environment.d per-machine ==="
+    envd="$DOTFILES/env/.config/environment.d"
+    for link in "$envd"/*.local.conf; do
+        [[ -L "$link" ]] || continue
+        log "rm $link"
+        if [[ $dry_run == "0" ]]; then
+            rm -f "$link"
+        fi
+    done
+    if [[ -d "$envd/$(machine_id)" ]]; then
+        for conf in "$envd/$(machine_id)"/*.conf; do
+            [[ -f "$conf" ]] || continue
+            name=$(basename "$conf" .conf)
+            # Relative target so the symlink resolves inside the directory
+            log "ln -sfn $(machine_id)/$name.conf -> $envd/$name.local.conf"
+            if [[ $dry_run == "0" ]]; then
+                ln -sfn "$(machine_id)/$name.conf" "$envd/$name.local.conf"
+            fi
+        done
+    else
+        log "skip: no environment.d/$(machine_id)/ (per-machine environment.d)"
+    fi
+fi
+
 echo "=== deploy: kitty per-machine config ==="
 kitty_choice="kitty.$(machine_id).conf"
 if [[ -f "$DOTFILES/env/.config/kitty/$kitty_choice" ]]; then
